@@ -1,4 +1,307 @@
 Week 1 of Collecting Data of websites I visited:
+String[][][] weeks = {
+  {
+    {"Yellow", "Black", "Black", "Blue"},
+    {"Yellow", "Orange", "Purple", "Black"},
+    {"Blue", "Black", "Pink", "Black"},
+    {"Blue", "Orange", "Purple", "Black"},
+    {"Red", "Green", "Green", "Green"},
+    {"Yellow", "Orange", "Purple", "Black"},
+    {"Yellow", "Blue", "Pink", "Black"},
+    {"Blue", "Black", "Green", "Blue"},
+    {"Blue", "Blue", "Orange", "Red"},
+    {"Red", "Yellow", "Black", "Blue"}
+  }
+};
 
+String[] durationNames = {
+  "Orange", "Black", "Blue",
+  "Yellow", "Pink", "Red", "Green"
+};
+
+String[] appNames = {
+  "Red", "Yellow", "Black", "Pink",
+  "Green", "Purple", "Orange", "Blue"
+};
+
+String[] timeNames = {
+  "Yellow", "Blue", "Red", "Green"
+};
+
+String[] contentNames = {
+  "Green", "Red", "Blue", "Black", "Yellow"
+};
+
+int[] durationColors = {
+  #FF8C00, #FFFFFF, #0064FF,
+  #FFDC00, #FF69B4, #FF2828, #00B43C
+};
+
+int[] appColors = {
+  #FF2828, #FFDC00, #000000, #FF69B4,
+  #00B43C, #8C28C8, #FF8C00, #0064FF
+};
+
+int[] timeColors = {
+  #FFDC00, #0064FF, #FF2828, #00B43C
+};
+
+int[] contentColors = {
+  #00B43C, #FF2828, #0064FF, #FFFFFF, #FFDC00
+};
+
+void setup() {
+  size(1200, 800);
+  noLoop();
+}
+
+void draw() {
+  background(0);
+
+  for (int w = 0; w < weeks.length; w++) {
+    float x = 70 + (w % 4) * 280;
+    float y = 70 + (w / 4) * 350;
+
+    drawWeek(weeks[w], x, y, 220);
+  }
+}
+
+void drawWeek(String[][] data, float x, float y, float s) {
+
+  int[] durationCount = new int[7];
+  int[][] appCount = new int[4][8];
+  int[] contentCount = new int[5];
+
+  for (int i = 0; i < data.length; i++) {
+
+    int t = findIndex(timeNames, data[i][0]);
+    int d = findIndex(durationNames, data[i][1]);
+    int a = findIndex(appNames, data[i][2]);
+    int c = findIndex(contentNames, data[i][3]);
+
+    if (d >= 0) durationCount[d]++;
+    if (t >= 0 && a >= 0) appCount[t][a]++;
+    if (c >= 0) contentCount[c]++;
+  }
+
+  drawBorder(x, y, s, durationCount);
+  drawTimeTriangles(x, y, s);
+  drawApps(x, y, s, appCount);
+  drawMidnightCircles(x, y, s);
+  drawContent(x, y, s, contentCount);
+}
+
+int findIndex(String[] names, String value) {
+
+  for (int i = 0; i < names.length; i++) {
+    if (names[i].equalsIgnoreCase(value)) {
+      return i;
+    }
+  }
+
+  return -1;
+}
+
+void drawBorder(float x, float y, float s, int[] counts) {
+
+  int total = 0;
+
+  for (int n : counts) {
+    total += n;
+  }
+
+  if (total == 0) return;
+
+  float perimeter = s * 4;
+  float position = 0;
+
+  noFill();
+  strokeWeight(5);
+
+  for (int i = 0; i < counts.length; i++) {
+
+    if (counts[i] == 0) continue;
+
+    float length = perimeter * counts[i] / total;
+
+    stroke(durationColors[i]);
+
+    for (float p = 0; p < length; p++) {
+
+      PVector a = borderPoint(x, y, s, position + p);
+      PVector b = borderPoint(
+        x, y, s,
+        position + min(p + 1, length)
+      );
+
+      line(a.x, a.y, b.x, b.y);
+    }
+
+    position += length;
+  }
+}
+
+PVector borderPoint(float x, float y, float s, float d) {
+
+  d = d % (4 * s);
+
+  if (d < s) {
+    return new PVector(x + d, y);
+  }
+
+  if (d < 2 * s) {
+    return new PVector(x + s, y + d - s);
+  }
+
+  if (d < 3 * s) {
+    return new PVector(x + s - (d - 2 * s), y + s);
+  }
+
+  return new PVector(x, y + s - (d - 3 * s));
+}
+
+void drawTimeTriangles(float x, float y, float s) {
+
+  float[][] positions = {
+    {0.08, 0.08, 0.44, 0.08, 0.26, 0.47},
+    {0.56, 0.08, 0.92, 0.08, 0.74, 0.47},
+    {0.08, 0.92, 0.44, 0.92, 0.26, 0.53},
+    {0.56, 0.92, 0.92, 0.92, 0.74, 0.53}
+  };
+
+  noFill();
+  strokeWeight(3);
+
+  for (int i = 0; i < 4; i++) {
+
+    stroke(timeColors[i]);
+
+    float[] p = positions[i];
+
+    triangle(
+      x + p[0] * s, y + p[1] * s,
+      x + p[2] * s, y + p[3] * s,
+      x + p[4] * s, y + p[5] * s
+    );
+  }
+}
+
+void drawApps(float x, float y, float s, int[][] counts) {
+
+  float[][] centers = {
+    {0.26, 0.24},
+    {0.74, 0.24},
+    {0.26, 0.76},
+    {0.74, 0.76}
+  };
+
+  for (int t = 0; t < 4; t++) {
+
+    int visible = 0;
+
+    for (int a = 0; a < 8; a++) {
+      if (counts[t][a] > 0) visible++;
+    }
+
+    if (visible == 0) continue;
+
+    int index = 0;
+
+    for (int a = 0; a < 8; a++) {
+
+      if (counts[t][a] == 0) continue;
+
+      float angle = TWO_PI * index / visible;
+      float radius = s * 0.035;
+
+      float cx = x + centers[t][0] * s
+        + cos(angle) * radius;
+
+      float cy = y + centers[t][1] * s
+        + sin(angle) * radius;
+
+      float diameter = 6 + counts[t][a] * 4;
+
+      stroke(255);
+      strokeWeight(1);
+      fill(appColors[a]);
+
+      circle(cx, cy, diameter);
+
+      index++;
+    }
+  }
+}
+
+void drawMidnightCircles(float x, float y, float s) {
+
+  float cx = x + s * 0.74;
+  float cy = y + s * 0.76;
+
+  stroke(255);
+  strokeWeight(1);
+
+  fill(#FFDC00);
+  circle(cx - 15, cy - 10, 10);
+
+  fill(#00B43C);
+  circle(cx + 10, cy + 12, 20);
+}
+
+void drawContent(float x, float y, float s, int[] counts) {
+
+  int[] order = {0, 1, 2, 3, 4};
+
+  for (int i = 0; i < order.length - 1; i++) {
+
+    for (int j = i + 1; j < order.length; j++) {
+
+      if (counts[order[j]] > counts[order[i]]) {
+
+        int temp = order[i];
+        order[i] = order[j];
+        order[j] = temp;
+      }
+    }
+  }
+
+  int visible = 0;
+
+  for (int i = 0; i < counts.length; i++) {
+    if (counts[i] > 0) visible++;
+  }
+
+  if (visible == 0) return;
+
+  rectMode(CENTER);
+  noFill();
+  strokeWeight(3);
+
+  for (int i = 0; i < visible; i++) {
+
+    int category = order[i];
+
+    stroke(contentColors[category]);
+
+    float squareSize = s * 0.27
+      - i * (s * 0.045);
+
+    rect(
+      x + s / 2,
+      y + s / 2,
+      squareSize,
+      squareSize
+    );
+  }
+
+  rectMode(CORNER);
+}
+
+void keyPressed() {
+
+  if (key == 's' || key == 'S') {
+    saveFrame("digital_continents.png");
+  }
+}
 
 
