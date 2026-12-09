@@ -1,1 +1,251 @@
+int[][] durationCounts = {
+  {3, 3, 2, 1, 0, 0, 1},
+  {5, 10, 5, 6, 0, 0, 7},
+  {12, 8, 10, 2, 2, 0, 1}
+};
 
+int[] durationColors = {
+  #FF8C00, #FFFFFF, #0064FF,
+  #FFDC00, #FF69B4, #FF2828, #00B43C
+};
+
+int[] appColors = {
+  #FF2828, #FFDC00, #000000, #FF69B4,
+  #00B43C, #8C28C8, #FF8C00, #0064FF
+};
+
+int[] timeColors = {
+  #FFDC00, #0064FF, #FF2828, #00B43C
+};
+
+int[] contentColors = {
+  #00B43C, #FF2828, #0064FF, #FFFFFF, #FFDC00
+};
+
+int[][] contentOrder = {
+  {3, 2, 0, 1, 4},
+  {3, 0, 4, 2, 1},
+  {3, 0, 4, 2, 1}
+};
+
+int[][][] appSizes = {
+  {
+    {0, 0, 10, 10, 0, 10, 0, 0},
+    {0, 0, 0, 10, 10, 0, 10, 0},
+    {0, 0, 10, 0, 10, 0, 0, 0},
+    {0, 10, 0, 0, 20, 0, 0, 0}
+  },
+  {
+    {0, 0, 7, 16, 0, 11, 0, 0},
+    {11, 0, 11, 0, 16, 7, 0, 7},
+    {7, 11, 11, 0, 16, 0, 7, 0},
+    {0, 0, 0, 0, 16, 0, 11, 11}
+  },
+  {
+    {0, 0, 7, 16, 0, 11, 0, 0},
+    {7, 7, 20, 7, 7, 0, 7, 0},
+    {7, 7, 7, 0, 20, 0, 16, 0},
+    {7, 0, 7, 0, 20, 0, 7, 7}
+  }
+};
+
+float[][] trianglePoints = {
+  {0.04, 0.04, 0.46, 0.04, 0.25, 0.46},
+  {0.54, 0.04, 0.96, 0.04, 0.75, 0.46},
+  {0.04, 0.96, 0.46, 0.96, 0.25, 0.54},
+  {0.54, 0.96, 0.96, 0.96, 0.75, 0.54}
+};
+
+void setup() {
+  size(1000, 700);
+  smooth(4);
+  noLoop();
+}
+
+void draw() {
+  background(0);
+
+  float squareSize = 200;
+  float spacing = 40;
+
+  int totalWeeks = durationCounts.length;
+  int columns = min(totalWeeks, 6);
+
+  float totalWidth = columns * squareSize
+    + (columns - 1) * spacing;
+
+  float startX = (width - totalWidth) / 2;
+
+  for (int w = 0; w < totalWeeks; w++) {
+
+    int column = w % 6;
+    int row = w / 6;
+
+    float x = startX + column * (squareSize + spacing);
+    float y = 100 + row * 300;
+
+    drawWeek(w, x, y, squareSize);
+  }
+}
+
+void drawWeek(int w, float x, float y, float s) {
+  drawBorder(w, x, y, s);
+  drawTriangles(x, y, s);
+  drawCircles(w, x, y, s);
+  drawContent(w, x, y, s);
+}
+
+void drawBorder(int w, float x, float y, float s) {
+
+  int total = 0;
+
+  for (int n : durationCounts[w]) {
+    total += n;
+  }
+
+  if (total == 0) return;
+
+  float perimeter = s * 4;
+  float position = 0;
+
+  noFill();
+  strokeWeight(4);
+
+  for (int i = 0; i < durationCounts[w].length; i++) {
+
+    if (durationCounts[w][i] == 0) continue;
+
+    float length = perimeter * durationCounts[w][i] / total;
+
+    stroke(durationColors[i]);
+
+    float end = position + length;
+
+    for (float p = position; p < end; p += 1) {
+
+      PVector a = borderPoint(x, y, s, p);
+      PVector b = borderPoint(x, y, s, min(p + 1, end));
+
+      line(a.x, a.y, b.x, b.y);
+    }
+
+    position = end;
+  }
+}
+
+PVector borderPoint(float x, float y, float s, float d) {
+
+  d = d % (4 * s);
+
+  if (d < s) {
+    return new PVector(x + d, y);
+  }
+
+  if (d < 2 * s) {
+    return new PVector(x + s, y + d - s);
+  }
+
+  if (d < 3 * s) {
+    return new PVector(x + s - (d - 2 * s), y + s);
+  }
+
+  return new PVector(x, y + s - (d - 3 * s));
+}
+
+void drawTriangles(float x, float y, float s) {
+
+  noFill();
+  strokeWeight(2);
+
+  for (int i = 0; i < 4; i++) {
+
+    stroke(timeColors[i]);
+
+    float[] p = trianglePoints[i];
+
+    triangle(
+      x + p[0] * s, y + p[1] * s,
+      x + p[2] * s, y + p[3] * s,
+      x + p[4] * s, y + p[5] * s
+    );
+  }
+}
+
+void drawCircles(int w, float x, float y, float s) {
+
+  float[][] positions = {
+    {0.19, 0.16},
+    {0.31, 0.16},
+    {0.25, 0.25},
+    {0.20, 0.31},
+    {0.30, 0.31},
+    {0.25, 0.36}
+  };
+
+  for (int t = 0; t < 4; t++) {
+
+    int index = 0;
+
+    for (int a = 0; a < 8; a++) {
+
+      int diameter = appSizes[w][t][a];
+
+      if (diameter <= 0) continue;
+
+      int p = index % positions.length;
+
+      float px = positions[p][0];
+      float py = positions[p][1];
+
+      if (t == 1 || t == 3) {
+        px = 1 - px;
+      }
+
+      if (t == 2 || t == 3) {
+        py = 1 - py;
+      }
+
+      float cx = x + px * s;
+      float cy = y + py * s;
+
+      stroke(255);
+      strokeWeight(0.8);
+      fill(appColors[a]);
+
+      circle(cx, cy, diameter);
+
+      index++;
+    }
+  }
+}
+
+void drawContent(int w, float x, float y, float s) {
+
+  rectMode(CENTER);
+  noFill();
+  strokeWeight(2);
+
+  for (int i = 0; i < contentOrder[w].length; i++) {
+
+    int category = contentOrder[w][i];
+
+    stroke(contentColors[category]);
+
+    float squareSize = s * (0.26 - i * 0.043);
+
+    rect(
+      x + s / 2,
+      y + s / 2,
+      squareSize,
+      squareSize
+    );
+  }
+
+  rectMode(CORNER);
+}
+
+void keyPressed() {
+  if (key == 's' || key == 'S') {
+    saveFrame("digital_continents.png");
+  }
+}
